@@ -1,68 +1,100 @@
+import allure
 import requests
-import pytest
 
+from data import (
+    CHANGE_EMAIL,
+    CHANGE_PASSWORD,
+    CHANGE_NAME,
+    UNAUTHORIZED_MESSAGE
+)
 from urls import USER_DATA_URL, LOGIN_USER_URL
 
 
 class TestChangeUserData:
 
-    @pytest.mark.parametrize("field_name, field_value", [
-        ("email", "newemail@ya.ru"),
-        ("password", "newpassword123"),
-        ("name", "NewName")
-    ])
-    def test_change_user_data_with_authorization_success(
-        self,
-        authorized_user,
-        field_name,
-        field_value
-    ):
+    @allure.title("Авторизованный пользователь может изменить email")
+    def test_change_user_email_with_authorization_success(self, authorized_user):
         user_data, access_token = authorized_user
 
         response = requests.patch(
             USER_DATA_URL,
             headers={"Authorization": access_token},
-            json={field_name: field_value}
+            json={"email": CHANGE_EMAIL}
+        )
+
+        assert response.status_code == 200
+        assert response.json()["success"] is True
+        assert response.json()["user"]["email"] == CHANGE_EMAIL
+        assert response.json()["user"]["name"] == user_data["name"]
+
+    @allure.title("Авторизованный пользователь может изменить имя")
+    def test_change_user_name_with_authorization_success(self, authorized_user):
+        user_data, access_token = authorized_user
+
+        response = requests.patch(
+            USER_DATA_URL,
+            headers={"Authorization": access_token},
+            json={"name": CHANGE_NAME}
+        )
+
+        assert response.status_code == 200
+        assert response.json()["success"] is True
+        assert response.json()["user"]["name"] == CHANGE_NAME
+        assert response.json()["user"]["email"] == user_data["email"]
+
+    @allure.title("Авторизованный пользователь может изменить пароль")
+    def test_change_user_password_with_authorization_success(self, authorized_user):
+        user_data, access_token = authorized_user
+
+        response = requests.patch(
+            USER_DATA_URL,
+            headers={"Authorization": access_token},
+            json={"password": CHANGE_PASSWORD}
         )
 
         assert response.status_code == 200
         assert response.json()["success"] is True
 
-        if field_name == "email":
-            assert response.json()["user"]["email"] == field_value
-            assert response.json()["user"]["name"] == user_data["name"]
+        login_response = requests.post(
+            LOGIN_USER_URL,
+            json={
+                "email": user_data["email"],
+                "password": CHANGE_PASSWORD
+            }
+        )
 
-        if field_name == "name":
-            assert response.json()["user"]["name"] == field_value
-            assert response.json()["user"]["email"] == user_data["email"]
+        assert login_response.status_code == 200
+        assert login_response.json()["success"] is True
 
-        if field_name == "password":
-            login_response = requests.post(
-                LOGIN_USER_URL,
-                json={
-                    "email": user_data["email"],
-                    "password": field_value
-                }
-            )
-
-            assert login_response.status_code == 200
-            assert login_response.json()["success"] is True
-
-    @pytest.mark.parametrize("field_name, field_value", [
-        ("email", "newemail@ya.ru"),
-        ("password", "newpassword123"),
-        ("name", "NewName")
-    ])
-    def test_change_user_data_without_authorization_returns_error(
-        self,
-        field_name,
-        field_value
-    ):
+    @allure.title("Неавторизованный пользователь не может изменить email")
+    def test_change_user_email_without_authorization_returns_error(self):
         response = requests.patch(
             USER_DATA_URL,
-            json={field_name: field_value}
+            json={"email": CHANGE_EMAIL}
         )
 
         assert response.status_code == 401
         assert response.json()["success"] is False
-        assert response.json()["message"] == "You should be authorised"
+        assert response.json()["message"] == UNAUTHORIZED_MESSAGE
+
+    @allure.title("Неавторизованный пользователь не может изменить имя")
+    def test_change_user_name_without_authorization_returns_error(self):
+        response = requests.patch(
+            USER_DATA_URL,
+            json={"name": CHANGE_NAME}
+        )
+
+        assert response.status_code == 401
+        assert response.json()["success"] is False
+        assert response.json()["message"] == UNAUTHORIZED_MESSAGE
+
+    @allure.title("Неавторизованный пользователь не может изменить пароль")
+    def test_change_user_password_without_authorization_returns_error(self):
+        response = requests.patch(
+            USER_DATA_URL,
+            json={"password": CHANGE_PASSWORD}
+        )
+
+        assert response.status_code == 401
+        assert response.json()["success"] is False
+        assert response.json()["message"] == UNAUTHORIZED_MESSAGE

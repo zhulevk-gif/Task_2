@@ -1,23 +1,8 @@
-import random
-import string
-
 import pytest
 import requests
 
+from helpers import generate_user_data
 from urls import CREATE_USER_URL, USER_DATA_URL, GET_INGREDIENTS_URL
-
-
-def generate_random_string(length=10):
-    letters = string.ascii_lowercase
-    return ''.join(random.choice(letters) for _ in range(length))
-
-
-def generate_user_data():
-    return {
-        "email": f"{generate_random_string(10)}@ya.ru",
-        "password": generate_random_string(10),
-        "name": generate_random_string(10)
-    }
 
 
 @pytest.fixture
@@ -44,7 +29,6 @@ def create_user():
 def authorized_user():
     user_data = generate_user_data()
     create_response = requests.post(CREATE_USER_URL, json=user_data)
-
     access_token = create_response.json()["accessToken"]
 
     yield user_data, access_token
@@ -56,5 +40,4 @@ def authorized_user():
 def ingredient_ids():
     response = requests.get(GET_INGREDIENTS_URL)
     ingredients = response.json()["data"]
-
     return [ingredients[0]["_id"], ingredients[1]["_id"], ingredients[2]["_id"]]
